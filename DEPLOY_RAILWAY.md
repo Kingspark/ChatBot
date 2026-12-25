@@ -18,7 +18,7 @@ the database service, so nothing is copy-pasted or hardcoded:
 
     NODE_ENV=production
     API_PREFIX=/api
-    CORS_ORIGIN=https://chatgpt.antenehalemayehu.com
+    CORS_ORIGIN=https://chatbot.antenehalemayehu.com
     RUN_MIGRATIONS_ON_BOOT=true
 
     MYSQL_HOST=${{MySQL.MYSQLHOST}}
@@ -67,5 +67,5 @@ If the chat domain ever changes, add it to `CORS_ORIGIN` (comma-separated).
 
 The portfolio's AI ChatBot card currently points at this repo because the demo
 was down. Once the above is verified, change `href` back to
-`https://chatgpt.antenehalemayehu.com/` and restore the `code` link in
+`https://chatbot.antenehalemayehu.com/` and restore the `code` link in
 `src/components/Work/Work.jsx` of `Kingspark/anteneh-portfolio`.

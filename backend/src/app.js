@@ -7,8 +7,8 @@ const { errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 const corsOrigins = [
+  'https://chatbot.antenehalemayehu.com',
   'https://chatgpt.antenehalemayehu.com',
-  'https://royalblue-oryx-851126.hostingersite.com',
   ...env.corsOrigin
   .split(',')
   .map(origin => origin.trim())
