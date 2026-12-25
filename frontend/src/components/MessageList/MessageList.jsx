@@ -46,7 +46,7 @@ export default function MessageList({
 
         {isEmpty && historyStatus === 'ready' && (
           <div className={styles.empty}>
-            <img src='/favicon.svg' alt='' width='56' height='56' />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt='' width='56' height='56' />
             <h2>What would you like to know?</h2>
             <p>Type a question below, or start with one of these.</p>
             <div className={styles.starters}>

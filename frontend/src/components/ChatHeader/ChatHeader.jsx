@@ -26,7 +26,7 @@ export default function ChatHeader({
       >
         <PanelLeft size={20} />
       </button>
-      <img src='/favicon.svg' alt='' width='26' height='26' />
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt='' width='26' height='26' />
       <h1 className={styles.title}>AI enabled ChatBot</h1>
       <div className={styles.avatar} title={hasName ? userName : 'You'}>
         {hasName ? getInitials(userName) : <User size={16} aria-hidden='true' />}
