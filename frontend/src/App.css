@@ -1,14 +1,22 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap");
 
+/* Colours follow the visitor's system light/dark setting. */
 :root {
-  --bg-sidebar: #171717;
-  --bg-main: #212121;
-  --bg-input: #2f2f2f;
-  --bg-hover: #2f2f2f;
-  --text-primary: #ececec;
-  --text-secondary: #b4b4b4;
-  --border-color: rgba(255, 255, 255, 0.1);
-  --accent-color: #10a37f;
+  color-scheme: light dark;
+  --bg-main: light-dark(#ffffff, #15171e);
+  --bg-sidebar: light-dark(#eceffb, #0f1117);
+  --bg-raised: light-dark(#ffffff, #1f222c);
+  --bg-hover: light-dark(#dce2f8, #232735);
+  --bg-code: light-dark(#eceffb, #282c3a);
+  --text-primary: light-dark(#171a26, #eceef5);
+  --text-secondary: light-dark(#565c72, #a3a9bd);
+  --border-color: light-dark(#d3d8e8, #333848);
+  --accent: light-dark(#2743d9, #4c66f0);
+  --accent-hover: light-dark(#1c33b4, #5f77f5);
+  --accent-text: light-dark(#2743d9, #9fb0ff);
+  --danger-bg: light-dark(#fdeceb, #3a1d20);
+  --danger-text: light-dark(#a11c16, #ffb9b3);
+  --column: 780px;
 }
 
 * {
@@ -18,30 +26,42 @@
 }
 
 body {
-  font-family: "Inter", sans-serif;
+  font-family: "Figtree", system-ui, sans-serif;
+  font-size: 16px;
   background-color: var(--bg-main);
   color: var(--text-primary);
-  min-height: 100dvh;
   overflow: hidden;
 }
 
-/* App Layout */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
 .app {
   display: flex;
   height: 100dvh;
-  width: 100vw;
 }
 
-/* Main Chat Area */
 .chat {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  position: relative;
 }
 
-@media (max-width: 640px) {
-  .chat {
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

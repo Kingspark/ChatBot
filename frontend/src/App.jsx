@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import axios from 'axios';
 import Sidebar from './components/Sidebar/Sidebar';
 import ChatHeader from './components/ChatHeader/ChatHeader';
@@ -9,6 +9,7 @@ import './App.css';
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3777/api';
 const USER_NAME_STORAGE_KEY = 'chatbot_user_name';
+const NARROW_SCREEN = '(max-width: 860px)';
 
 const getApiErrorMessage = error => {
   return (
@@ -40,40 +41,46 @@ function App() {
   const [conversations, setConversations] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [lastQuestion, setLastQuestion] = useState('');
+  const [failedMessage, setFailedMessage] = useState(null);
+  const [historyStatus, setHistoryStatus] = useState('loading');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(
+    () => !window.matchMedia(NARROW_SCREEN).matches,
+  );
   const [userName, setUserName] = useState(() => {
     return localStorage.getItem(USER_NAME_STORAGE_KEY) || '';
   });
+  const hasScrolledRef = useRef(false);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    fetchConversations();
+  const fetchConversations = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/chat/conversations`);
+      setConversations(response.data.data.conversations);
+      setHistoryStatus('ready');
+    } catch (error) {
+      console.error('Error fetching conversations:', error);
+      setHistoryStatus('error');
+    }
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [conversations, isLoading]);
+    fetchConversations();
+  }, [fetchConversations]);
+
+  // Jump straight to the latest message on first load, then glide to new ones.
+  useEffect(() => {
+    if (conversations.length === 0) return;
+    messagesEndRef.current?.scrollIntoView({
+      behavior: hasScrolledRef.current ? 'smooth' : 'instant',
+    });
+    hasScrolledRef.current = true;
+  }, [conversations, isLoading, errorMessage]);
 
   useEffect(() => {
     if (userName) {
       localStorage.setItem(USER_NAME_STORAGE_KEY, userName);
     }
   }, [userName]);
-
-  const fetchConversations = async () => {
-    try {
-      const response = await axios.get(`${API_BASE_URL}/chat/conversations`);
-      if (response.data.success) {
-        setConversations(response.data.data.conversations);
-      }
-    } catch (error) {
-      console.error('Error fetching conversations:', error);
-    }
-  };
 
   const handleSendMessage = async question => {
     const trimmedQuestion = question.trim();
@@ -89,11 +96,12 @@ function App() {
       id: Date.now(),
       role: 'user',
       content: trimmedQuestion,
+      createdAt: new Date().toISOString(),
     };
 
     setConversations(prev => [...prev, tempUserMessage]);
     setErrorMessage('');
-    setLastQuestion(trimmedQuestion);
+    setFailedMessage(null);
     setIsLoading(true);
 
     try {
@@ -113,29 +121,56 @@ function App() {
     } catch (error) {
       console.error('Error posting conversation:', error);
       setErrorMessage(getApiErrorMessage(error));
+      setFailedMessage(tempUserMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Drops the unsent copy first so a retry never shows the question twice.
   const handleRetry = () => {
-    if (!lastQuestion || isLoading) return;
-    handleSendMessage(lastQuestion);
+    if (!failedMessage || isLoading) return;
+    setConversations(prev => prev.filter(msg => msg.id !== failedMessage.id));
+    handleSendMessage(failedMessage.content);
+  };
+
+  const handleReloadHistory = () => {
+    setHistoryStatus('loading');
+    fetchConversations();
+  };
+
+  const handleSelectQuestion = id => {
+    if (window.matchMedia(NARROW_SCREEN).matches) setIsSidebarOpen(false);
+    document
+      .getElementById(`message-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
     <div className='app'>
-      <Sidebar />
+      <Sidebar
+        conversations={conversations}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        onSelect={handleSelectQuestion}
+      />
 
       <main className='chat'>
-        <ChatHeader userName={userName} />
+        <ChatHeader
+          userName={userName}
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen(open => !open)}
+        />
 
         <MessageList
           conversations={conversations}
+          historyStatus={historyStatus}
           isLoading={isLoading}
           messagesEndRef={messagesEndRef}
           errorMessage={errorMessage}
           onRetry={handleRetry}
+          onReloadHistory={handleReloadHistory}
+          onPickStarter={handleSendMessage}
         />
 
         <ChatInput

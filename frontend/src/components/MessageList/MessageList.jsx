@@ -1,46 +1,93 @@
-import { Bot } from 'lucide-react';
 import ChatMessage from '../ChatMessage/ChatMessage';
 import styles from './MessageList.module.css';
 
+const STARTERS = [
+  'Explain how a REST API works with a simple example',
+  'Write a JavaScript function that removes duplicates from an array',
+  'Help me plan a one-week study schedule',
+];
+
+function ErrorBanner({ message, onRetry }) {
+  return (
+    <div className={styles.errorBanner} role='alert'>
+      <span>{message}</span>
+      <button type='button' className={styles.retryBtn} onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
 export default function MessageList({
   conversations,
+  historyStatus,
   isLoading,
   messagesEndRef,
   errorMessage,
   onRetry,
+  onReloadHistory,
+  onPickStarter,
 }) {
+  const isEmpty = conversations.length === 0;
+
   return (
     <div className={styles.messages}>
-      {errorMessage ? (
-        <div className={styles.errorBanner}>
-          <span>{errorMessage}</span>
-          <button type='button' className={styles.retryBtn} onClick={onRetry}>
-            Retry
-          </button>
-        </div>
-      ) : null}
+      <div className={styles.column}>
+        {historyStatus === 'error' && (
+          <ErrorBanner
+            message="Your earlier messages couldn't be loaded. Check that the server is running."
+            onRetry={onReloadHistory}
+          />
+        )}
 
-      {conversations.length === 0 ? (
-        <div className={styles.empty}>What are you working on?</div>
-      ) : (
-        conversations.map(msg => (
-          <ChatMessage key={msg.id} role={msg.role} content={msg.content} />
-        ))
-      )}
+        {isEmpty && historyStatus === 'loading' && (
+          <p className={styles.status}>Loading your messages…</p>
+        )}
 
-      {isLoading && (
-        <div className={styles.loadingContainer}>
-          <div className={styles.loadingAvatar}>
-            <Bot size={18} color='white' />
+        {isEmpty && historyStatus === 'ready' && (
+          <div className={styles.empty}>
+            <img src='/favicon.svg' alt='' width='56' height='56' />
+            <h2>What would you like to know?</h2>
+            <p>Type a question below, or start with one of these.</p>
+            <div className={styles.starters}>
+              {STARTERS.map(starter => (
+                <button
+                  key={starter}
+                  type='button'
+                  onClick={() => onPickStarter(starter)}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className={styles.loading}>
-            <div className={styles.loadingDot}></div>
-            <div className={styles.loadingDot}></div>
-            <div className={styles.loadingDot}></div>
+        )}
+
+        {conversations.map(msg => (
+          <ChatMessage
+            key={msg.id}
+            id={msg.id}
+            role={msg.role}
+            content={msg.content}
+          />
+        ))}
+
+        {isLoading && (
+          <div className={styles.loading} role='status' aria-label='Writing a reply'>
+            <span />
+            <span />
+            <span />
           </div>
-        </div>
-      )}
-      <div ref={messagesEndRef} />
+        )}
+
+        {errorMessage && (
+          <ErrorBanner
+            message={`Your message wasn't answered. ${errorMessage}`}
+            onRetry={onRetry}
+          />
+        )}
+        <div ref={messagesEndRef} />
+      </div>
     </div>
   );
 }

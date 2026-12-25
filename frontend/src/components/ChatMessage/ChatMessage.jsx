@@ -1,53 +1,78 @@
-import { User, Bot } from 'lucide-react';
+import { memo, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import styles from './ChatMessage.module.css';
 
-export default function ChatMessage({ role, content }) {
-  const markdownComponents = {
-    code({ className, children, ...props }) {
-      const languageMatch = /language-(\w+)/.exec(className || '');
+function CopyButton({ text, label }) {
+  const [copied, setCopied] = useState(false);
 
-      if (languageMatch) {
-        return (
-          <SyntaxHighlighter
-            language={languageMatch[1]}
-            style={vscDarkPlus}
-            PreTag='div'
-            customStyle={{ marginBottom: 16, borderRadius: 8 }}
-          >
-            {String(children).replace(/\n$/, '')}
-          </SyntaxHighlighter>
-        );
-      }
-
-      return (
-        <code className={className} {...props}>
-          {children}
-        </code>
-      );
-    },
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      console.error('Copy failed:', error);
+    }
   };
 
   return (
-    <div className={`${styles.message} ${styles[role]}`}>
-      <div className={`${styles.avatar} ${styles[role]}`}>
-        {role === 'user' ? (
-          <User size={18} color='white' />
-        ) : (
-          <Bot size={18} color='white' />
-        )}
-      </div>
-      <div className={styles.content}>
-        {role === 'user' ? (
-          content
-        ) : (
-          <div className={styles.markdownBody}>
-            <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
-          </div>
-        )}
-      </div>
-    </div>
+    <button type='button' className={styles.copyBtn} onClick={handleCopy}>
+      {copied ? <Check size={15} /> : <Copy size={15} />}
+      <span aria-live='polite'>{copied ? 'Copied' : label}</span>
+    </button>
   );
 }
+
+const markdownComponents = {
+  // Block code brings its own container, so drop the default <pre>.
+  pre({ children }) {
+    const { className, children: code } = children.props;
+    const language = /language-([\w+#-]+)/.exec(className || '')?.[1] ?? 'text';
+    const text = String(code ?? '').replace(/\n$/, '');
+
+    return (
+      <div className={styles.codeBlock}>
+        <div className={styles.codeHeader}>
+          <span>{language}</span>
+          <CopyButton text={text} label='Copy code' />
+        </div>
+        <SyntaxHighlighter
+          language={language}
+          style={vscDarkPlus}
+          PreTag='div'
+          customStyle={{ margin: 0, background: 'none', fontSize: 14 }}
+        >
+          {text}
+        </SyntaxHighlighter>
+      </div>
+    );
+  },
+};
+
+function ChatMessage({ id, role, content }) {
+  if (role === 'user') {
+    return (
+      <article id={`message-${id}`} className={styles.user} aria-label='You'>
+        {content}
+      </article>
+    );
+  }
+
+  return (
+    <article
+      id={`message-${id}`}
+      className={styles.assistant}
+      aria-label='ChatBot'
+    >
+      <div className={styles.markdownBody}>
+        <ReactMarkdown components={markdownComponents}>{content}</ReactMarkdown>
+      </div>
+      <CopyButton text={content} label='Copy' />
+    </article>
+  );
+}
+
+export default memo(ChatMessage);
