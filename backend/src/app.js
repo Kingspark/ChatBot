@@ -39,7 +39,11 @@ app.get('/health', (req, res) => {
 });
 
 // Mounts chat API under configured prefix (default: /api/chat).
-app.use(`${env.apiPrefix}/chat`, chatRoutes);
+// API_PREFIX may list several prefixes, comma-separated.
+const chatPaths = env.apiPrefix
+  .split(',')
+  .map(prefix => `${prefix.trim()}/chat`);
+app.use(chatPaths, chatRoutes);
 
 // Must be registered last to catch forwarded route/controller errors.
 app.use(errorHandler);

@@ -29,9 +29,9 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-      # Hostinger keeps paths listed in .gitignore. api/ exists only on the
-      # server and connects the site to the backend.
-      - run: echo '/api/' > dist/.gitignore
+      # Hostinger keeps paths listed in .gitignore. These folders exist only on
+      # the server and connect the site to the backend.
+      - run: printf '/api/\n/chat-api/\n' > dist/.gitignore
 
       - name: Publish dist to the deploy branch
         uses: JamesIves/github-pages-deploy-action@v4
