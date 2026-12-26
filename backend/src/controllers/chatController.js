@@ -1,10 +1,10 @@
 const { listConversations, sendMessage } = require('../services/chatService');
 const { HttpError } = require('../utils/httpError');
 
-// Returns the full chat history used by the frontend message list.
+// Returns this visitor's chat history used by the frontend message list.
 const getConversations = async (req, res, next) => {
   try {
-    const conversations = await listConversations();
+    const conversations = await listConversations(req.visitorId);
 
     res.status(200).json({
       success: true,
@@ -28,7 +28,7 @@ const postConversation = async (req, res, next) => {
       throw new HttpError(400, 'question is required and must be a non-empty string.');
     }
 
-    const result = await sendMessage(question.trim());
+    const result = await sendMessage(req.visitorId, question.trim());
 
     res.status(201).json({
       success: true,

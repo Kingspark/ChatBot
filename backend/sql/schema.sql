@@ -7,8 +7,10 @@ USE chatbot_db;
 CREATE TABLE
     IF NOT EXISTS conversations (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+        visitor_id CHAR(32) CHARACTER SET ascii NULL,
         role ENUM ('user', 'assistant') NOT NULL,
         content TEXT NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        PRIMARY KEY (id)
+        PRIMARY KEY (id),
+        INDEX idx_conversations_visitor (visitor_id, id)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;

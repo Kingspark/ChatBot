@@ -8,38 +8,41 @@ const mapConversationRow = row => ({
   createdAt: row.created_at,
 });
 
-// Returns the full conversation history in chronological order.
-const getAllConversations = async () => {
+// Returns one visitor's full conversation history in chronological order.
+const getAllConversations = async visitorId => {
   const [rows] = await pool.query(
     `SELECT id, role, content, created_at
      FROM conversations
-     ORDER BY id ASC`
+     WHERE visitor_id = ?
+     ORDER BY id ASC`,
+    [visitorId]
   );
 
   return rows.map(mapConversationRow);
 };
 
 // Returns recent messages for LLM context with a bounded safety limit.
-const getRecentConversations = async (limit = 20) => {
+const getRecentConversations = async (visitorId, limit = 20) => {
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(limit, 100)) : 20;
 
   const [rows] = await pool.query(
     `SELECT id, role, content, created_at
      FROM conversations
+     WHERE visitor_id = ?
      ORDER BY id DESC
      LIMIT ?`,
-    [safeLimit]
+    [visitorId, safeLimit]
   );
 
   return rows.reverse().map(mapConversationRow);
 };
 
 // Persists one message and returns the inserted record.
-const createConversation = async ({ role, content }) => {
+const createConversation = async ({ visitorId, role, content }) => {
   const [result] = await pool.query(
-    `INSERT INTO conversations (role, content)
-     VALUES (?, ?)`,
-    [role, content]
+    `INSERT INTO conversations (visitor_id, role, content)
+     VALUES (?, ?, ?)`,
+    [visitorId, role, content]
   );
 
   const [rows] = await pool.query(
@@ -54,16 +57,16 @@ const createConversation = async ({ role, content }) => {
 };
 
 // Returns recent user-only messages to infer stable profile hints (for example, name).
-const getRecentUserMessages = async (limit = 200) => {
+const getRecentUserMessages = async (visitorId, limit = 200) => {
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(limit, 500)) : 200;
 
   const [rows] = await pool.query(
     `SELECT id, role, content, created_at
      FROM conversations
-     WHERE role = 'user'
+     WHERE visitor_id = ? AND role = 'user'
      ORDER BY id DESC
      LIMIT ?`,
-    [safeLimit]
+    [visitorId, safeLimit]
   );
 
   return rows.map(mapConversationRow);

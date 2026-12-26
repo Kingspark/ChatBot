@@ -28,8 +28,8 @@ const extractName = text => {
   return '';
 };
 
-const findLatestKnownName = async () => {
-  const recentUserMessages = await getRecentUserMessages(200);
+const findLatestKnownName = async visitorId => {
+  const recentUserMessages = await getRecentUserMessages(visitorId, 200);
 
   for (const message of recentUserMessages) {
     const extracted = extractName(message.content || '');
@@ -42,19 +42,19 @@ const findLatestKnownName = async () => {
 };
 
 // Service read path for chat history endpoint.
-const listConversations = async () => {
-  const conversations = await getAllConversations();
+const listConversations = async visitorId => {
+  const conversations = await getAllConversations(visitorId);
   return conversations;
 };
 
 // Main write path: gather context, call LLM, then persist both messages.
-const sendMessage = async question => {
+const sendMessage = async (visitorId, question) => {
   // Keep prompt context limited to recent history for lower latency/cost.
-  const history = await getRecentConversations(20);
+  const history = await getRecentConversations(visitorId, 20);
   let assistantText;
 
   if (asksForName(question)) {
-    const knownName = await findLatestKnownName();
+    const knownName = await findLatestKnownName(visitorId);
     assistantText = knownName
       ? `Your name is ${knownName}.`
       : "I don't know your name yet. Tell me by saying 'My name is ...'.";
@@ -67,11 +67,13 @@ const sendMessage = async question => {
 
   // Save user and assistant messages as separate rows for retrieval.
   const userConversation = await createConversation({
+    visitorId,
     role: 'user',
     content: question,
   });
 
   const assistantConversation = await createConversation({
+    visitorId,
     role: 'assistant',
     content: assistantText,
   });

@@ -1,0 +1,41 @@
+name: Build and publish frontend
+
+# Hostinger's Git deployment only copies files, so it must use the "deploy"
+# branch, which holds the built site. The backend is deployed separately.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-frontend
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+      # Hostinger keeps paths listed in .gitignore. api/ exists only on the
+      # server and connects the site to the backend.
+      - run: echo '/api/' > dist/.gitignore
+
+      - name: Publish dist to the deploy branch
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: deploy
+          folder: frontend/dist
+          single-commit: true

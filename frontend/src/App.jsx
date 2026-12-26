@@ -4,10 +4,15 @@ import Sidebar from './components/Sidebar/Sidebar';
 import ChatHeader from './components/ChatHeader/ChatHeader';
 import MessageList from './components/MessageList/MessageList';
 import ChatInput from './components/ChatInput/ChatInput';
+import { getVisitorId } from './visitorId';
 import './App.css';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3777/api';
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { 'X-Visitor-Id': getVisitorId() },
+});
 const USER_NAME_STORAGE_KEY = 'chatbot_user_name';
 const NARROW_SCREEN = '(max-width: 860px)';
 
@@ -54,7 +59,7 @@ function App() {
 
   const fetchConversations = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/chat/conversations`);
+      const response = await api.get('/chat/conversations');
       setConversations(response.data.data.conversations);
       setHistoryStatus('ready');
     } catch (error) {
@@ -105,7 +110,7 @@ function App() {
     setIsLoading(true);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/chat/conversations`, {
+      const response = await api.post('/chat/conversations', {
         question: trimmedQuestion,
       });
 
